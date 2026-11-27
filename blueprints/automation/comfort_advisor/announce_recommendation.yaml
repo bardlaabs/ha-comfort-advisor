@@ -1,0 +1,96 @@
+blueprint:
+  name: Comfort Advisor - announce recommendation
+  description: >
+    Speaks and/or notifies when the confirmed Comfort Advisor recommendation changes.
+    Nothing is sent for "hold". Pick any actions you like: a TTS call, a script,
+    a notify service. The text is available to your actions as `message` (short, for voice)
+    and `reason` (the full explanation, for notifications).
+  domain: automation
+  source_url: https://github.com/bardlaabs/ha-comfort-advisor/blob/main/blueprints/automation/comfort_advisor/announce_recommendation.yaml
+  input:
+    advisor:
+      name: Comfort Advisor recommendation sensor
+      selector:
+        entity:
+          filter:
+            - integration: comfort_advisor
+              domain: sensor
+    voice_action:
+      name: Voice action (optional)
+      description: Runs with the variable `message`. Leave empty for no voice.
+      default: []
+      selector:
+        action: {}
+    push_action:
+      name: Notification action (optional)
+      description: Runs with the variables `title` and `reason`. Leave empty for no notification.
+      default: []
+      selector:
+        action: {}
+    quiet_switch:
+      name: Quiet switch (optional)
+      description: While this is on, voice is skipped (for example night mode). Notifications still go out.
+      default: []
+      selector:
+        entity:
+          domain:
+            - input_boolean
+            - switch
+            - binary_sensor
+          multiple: true
+    voice_enabled:
+      name: Voice enabled switch (optional)
+      description: If chosen, voice only runs while this is on.
+      default: []
+      selector:
+        entity:
+          domain:
+            - input_boolean
+            - switch
+          multiple: true
+    push_enabled:
+      name: Notifications enabled switch (optional)
+      description: If chosen, notifications only go out while this is on.
+      default: []
+      selector:
+        entity:
+          domain:
+            - input_boolean
+            - switch
+          multiple: true
+
+mode: queued
+max_exceeded: silent
+
+variables:
+  advisor: !input advisor
+  quiet: !input quiet_switch
+  voice_sw: !input voice_enabled
+  push_sw: !input push_enabled
+
+triggers:
+  - trigger: state
+    entity_id: !input advisor
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state is not none
+         and trigger.from_state.state not in ['unknown', 'unavailable']
+         and trigger.to_state.state not in ['hold', 'no_data', 'unknown', 'unavailable'] }}
+actions:
+  - variables:
+      message: "{{ state_attr(advisor, 'spoken') }}"
+      title: "{{ state_attr(advisor, 'text') }}"
+      reason: "{{ state_attr(advisor, 'reason') }}"
+  - parallel:
+      - if:
+          - condition: template
+            value_template: >
+              {{ (voice_sw | count == 0 or voice_sw | select('is_state', 'on') | list | count > 0)
+                 and (quiet | count == 0 or quiet | select('is_state', 'on') | list | count == 0) }}
+        then: !input voice_action
+      - if:
+          - condition: template
+            value_template: >
+              {{ push_sw | count == 0 or push_sw | select('is_state', 'on') | list | count > 0 }}
+        then: !input push_action

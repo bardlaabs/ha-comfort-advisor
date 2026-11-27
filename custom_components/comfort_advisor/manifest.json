@@ -1,0 +1,11 @@
+{
+  "domain": "comfort_advisor",
+  "name": "Comfort Advisor",
+  "codeowners": ["@bardlaabs"],
+  "config_flow": true,
+  "documentation": "https://github.com/bardlaabs/ha-comfort-advisor",
+  "issue_tracker": "https://github.com/bardlaabs/ha-comfort-advisor/issues",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,80 @@
+blueprint:
+  name: Comfort Advisor - door or window open while heat/AC is on
+  description: >
+    Alerts when a door or window has been open for a while and your thermostat is not off.
+    The message says what is actually on ("Heat is on" or "AC is on"), not a generic "HVAC".
+    Repeats until everything is closed. The text is available to your actions as `message`.
+  domain: automation
+  source_url: https://github.com/bardlaabs/ha-comfort-advisor/blob/main/blueprints/automation/comfort_advisor/open_while_system_on.yaml
+  input:
+    advisor:
+      name: Comfort Advisor recommendation sensor
+      selector:
+        entity:
+          filter:
+            - integration: comfort_advisor
+              domain: sensor
+    openings:
+      name: Doors and windows
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    delay_minutes:
+      name: Alert after (minutes)
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+    repeat_minutes:
+      name: Repeat every (minutes)
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 240
+          unit_of_measurement: min
+    alert_action:
+      name: Alert action
+      description: Runs with the variable `message`.
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  advisor: !input advisor
+  openings: !input openings
+  repeat_minutes: !input repeat_minutes
+
+triggers:
+  - trigger: state
+    entity_id: !input openings
+    to: "on"
+    for:
+      minutes: !input delay_minutes
+conditions:
+  - condition: template
+    value_template: "{{ state_attr(advisor, 'system_state') != 'The thermostat is off.' }}"
+actions:
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ openings | select('is_state', 'on') | list | count > 0 }}"
+        - condition: template
+          value_template: "{{ state_attr(advisor, 'system_state') != 'The thermostat is off.' }}"
+      sequence:
+        - variables:
+            open_now: >
+              {{ openings | select('is_state', 'on') | map('state_attr', 'friendly_name') | list | join(', ') }}
+            label: "{{ state_attr(advisor, 'system_label') }}"
+            message: "{{ open_now }} open while the {{ label }} is on. Close it to save energy."
+        - alias: Your alert action
+          repeat:
+            count: 1
+            sequence: !input alert_action
+        - delay:
+            minutes: "{{ repeat_minutes | int }}"

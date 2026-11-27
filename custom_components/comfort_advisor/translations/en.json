@@ -1,0 +1,119 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Comfort Advisor",
+        "description": "Choose the entities to use. Everything is optional except an indoor source (thermostat or indoor sensors) and an outdoor source (outdoor sensor or weather entity). Missing entities fall back gracefully.",
+        "data": {
+          "thermostat": "Thermostat",
+          "indoor_temp_sensors": "Indoor temperature sensors",
+          "indoor_humidity_sensors": "Indoor humidity sensors",
+          "outdoor_temp": "Outdoor temperature sensor",
+          "outdoor_humidity": "Outdoor humidity sensor",
+          "outdoor_wind": "Wind speed sensor",
+          "wind_gust": "Wind gust sensor",
+          "rain_sensors": "Rain sensors",
+          "weather": "Weather entity",
+          "openings": "Doors and windows",
+          "fan_low_switch": "Whole house fan (low or only switch)",
+          "fan_high_switch": "Whole house fan (high switch)",
+          "away_entity": "Away indicator"
+        },
+        "data_description": {
+          "thermostat": "Climate entity. Gives the comfort range (setpoints), heat/AC state and a fallback indoor temperature. Without one, the fallback range from the options is used.",
+          "indoor_temp_sensors": "One or more. Averaged. Falls back to the thermostat's temperature.",
+          "indoor_humidity_sensors": "Optional. Assumes 50% when missing.",
+          "outdoor_temp": "Optional if you choose a weather entity, which is then the fallback.",
+          "outdoor_humidity": "Optional. Falls back to the weather entity, then 50%.",
+          "outdoor_wind": "Optional. Only used when there is no gust sensor.",
+          "wind_gust": "Optional. Falls back to wind speed, then the weather entity. Same unit as the max gust option (mph by default).",
+          "rain_sensors": "Optional binary sensors that are on when it is raining. Falls back to the weather entity condition.",
+          "weather": "Optional but recommended: forecast look-ahead, season, rain soon and the outdoor fallback.",
+          "openings": "Optional binary sensors (on = open). Without them the advisor cannot tell what is open and will not say close up or fan with nothing open.",
+          "fan_low_switch": "Optional. Without any fan, fan advice is skipped.",
+          "fan_high_switch": "Optional, for fans with a separate high speed.",
+          "away_entity": "Optional. A person, group, alarm panel or on/off helper. Away means not_home, away, armed_away or on."
+        }
+      }
+    },
+    "error": {
+      "need_outdoor_source": "Choose an outdoor temperature sensor or a weather entity.",
+      "need_indoor_source": "Choose a thermostat or at least one indoor temperature sensor."
+    },
+    "abort": {
+      "already_configured": "Comfort Advisor is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Comfort Advisor",
+        "menu_options": {
+          "entities": "Change entities",
+          "tuning": "Tuning"
+        }
+      },
+      "entities": {
+        "title": "Entities",
+        "data": {
+          "thermostat": "Thermostat",
+          "indoor_temp_sensors": "Indoor temperature sensors",
+          "indoor_humidity_sensors": "Indoor humidity sensors",
+          "outdoor_temp": "Outdoor temperature sensor",
+          "outdoor_humidity": "Outdoor humidity sensor",
+          "outdoor_wind": "Wind speed sensor",
+          "wind_gust": "Wind gust sensor",
+          "rain_sensors": "Rain sensors",
+          "weather": "Weather entity",
+          "openings": "Doors and windows",
+          "fan_low_switch": "Whole house fan (low or only switch)",
+          "fan_high_switch": "Whole house fan (high switch)",
+          "away_entity": "Away indicator"
+        },
+        "data_description": {
+          "thermostat": "Climate entity. Gives the comfort range (setpoints), heat/AC state and a fallback indoor temperature. Without one, the fallback range from the options is used.",
+          "indoor_temp_sensors": "One or more. Averaged. Falls back to the thermostat's temperature.",
+          "indoor_humidity_sensors": "Optional. Assumes 50% when missing.",
+          "outdoor_temp": "Optional if you choose a weather entity, which is then the fallback.",
+          "outdoor_humidity": "Optional. Falls back to the weather entity, then 50%.",
+          "outdoor_wind": "Optional. Only used when there is no gust sensor.",
+          "wind_gust": "Optional. Falls back to wind speed, then the weather entity. Same unit as the max gust option (mph by default).",
+          "rain_sensors": "Optional binary sensors that are on when it is raining. Falls back to the weather entity condition.",
+          "weather": "Optional but recommended: forecast look-ahead, season, rain soon and the outdoor fallback.",
+          "openings": "Optional binary sensors (on = open). Without them the advisor cannot tell what is open and will not say close up or fan with nothing open.",
+          "fan_low_switch": "Optional. Without any fan, fan advice is skipped.",
+          "fan_high_switch": "Optional, for fans with a separate high speed.",
+          "away_entity": "Optional. A person, group, alarm panel or on/off helper. Away means not_home, away, armed_away or on."
+        }
+      },
+      "tuning": {
+        "title": "Tuning",
+        "description": "Temperatures use your Home Assistant unit system. Wind is in the unit of your gust sensor.",
+        "data": {
+          "comfort_band": "Comfort band (width around a single setpoint)",
+          "fallback_low": "Fallback range low (no thermostat)",
+          "fallback_high": "Fallback range high (no thermostat)",
+          "cooling_point": "Cooling point (where you would want the AC; used in heat mode)",
+          "margin": "Margin (how much cooler or warmer outside must be)",
+          "deadband": "Deadband",
+          "confirm_delay": "Confirm delay (minutes)",
+          "min_gap": "Minimum gap between changes (minutes)",
+          "fan_high_delta": "Fan high delta",
+          "season_cooling_above": "Season cooling above (5-day avg high)",
+          "season_heating_below": "Season heating below (5-day avg high)",
+          "max_gust": "Max wind gust before close up",
+          "forecast_window": "Forecast window (hours)",
+          "hot_day_rise": "Hot day rise",
+          "forecast_slack": "Forecast slack",
+          "wait_hours": "Wait for cooler or warmer air (hours)",
+          "rise_fast": "Indoor rise that counts as heating up (per hour)",
+          "vent_lookahead": "Look-ahead for the indoor trend (hours)"
+        }
+      }
+    },
+    "error": {
+      "need_outdoor_source": "Choose an outdoor temperature sensor or a weather entity.",
+      "need_indoor_source": "Choose a thermostat or at least one indoor temperature sensor."
+    }
+  }
+}
