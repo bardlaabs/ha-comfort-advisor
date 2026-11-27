@@ -4,8 +4,9 @@
   "codeowners": ["@bardlaabs"],
   "config_flow": true,
   "documentation": "https://github.com/bardlaabs/ha-comfort-advisor",
-  "issue_tracker": "https://github.com/bardlaabs/ha-comfort-advisor/issues",
+  "integration_type": "service",
   "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bardlaabs/ha-comfort-advisor/issues",
   "requirements": [],
   "version": "0.1.0"
 }
