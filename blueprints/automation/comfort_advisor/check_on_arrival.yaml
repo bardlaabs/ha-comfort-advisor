@@ -1,0 +1,85 @@
+blueprint:
+  name: Comfort Advisor - check status when the alarm is disarmed
+  description: >
+    When your alarm panel is disarmed (someone has just arrived), waits a short settle time
+    for sensors and the thermostat preset to catch up, then tells you what the advisor wants
+    done, if anything. It uses the INSTANT recommendation, because the confirm delay does not
+    matter when someone has just walked in. Stays quiet when the advice is "hold".
+    Your actions get `message` (short, for voice), `title` and `reason` (full, for notifications).
+  domain: automation
+  source_url: https://github.com/bardlaabs/ha-comfort-advisor/blob/main/blueprints/automation/comfort_advisor/check_on_arrival.yaml
+  input:
+    alarm:
+      name: Alarm panel
+      selector:
+        entity:
+          domain: alarm_control_panel
+    instant:
+      name: Comfort Advisor instant recommendation sensor
+      description: The "Instant recommendation" sensor, not the confirmed one.
+      selector:
+        entity:
+          filter:
+            - integration: comfort_advisor
+              domain: sensor
+    settle_seconds:
+      name: Settle time (seconds)
+      default: 45
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: s
+    voice_action:
+      name: Voice action (optional)
+      default: []
+      selector:
+        action: {}
+    push_action:
+      name: Notification action (optional)
+      default: []
+      selector:
+        action: {}
+    quiet_switch:
+      name: Quiet switch (optional)
+      description: While on, voice is skipped (for example night mode).
+      default: []
+      selector:
+        entity:
+          domain:
+            - input_boolean
+            - switch
+            - binary_sensor
+          multiple: true
+
+mode: single
+max_exceeded: silent
+
+variables:
+  instant: !input instant
+  quiet: !input quiet_switch
+
+triggers:
+  - trigger: state
+    entity_id: !input alarm
+    to: disarmed
+actions:
+  - delay:
+      seconds: !input settle_seconds
+  - condition: template
+    value_template: "{{ states(instant) not in ['hold', 'no_data', 'unknown', 'unavailable'] }}"
+  - variables:
+      message: "{{ state_attr(instant, 'spoken') }}"
+      title: "{{ state_attr(instant, 'text') }}"
+      reason: "{{ state_attr(instant, 'reason') }}"
+  - parallel:
+      - if:
+          - condition: template
+            value_template: "{{ quiet | count == 0 or quiet | select('is_state', 'on') | list | count == 0 }}"
+        then:
+          - repeat:
+              count: 1
+              sequence: !input voice_action
+      - repeat:
+          count: 1
+          sequence: !input push_action

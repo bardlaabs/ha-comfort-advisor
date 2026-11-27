@@ -62,6 +62,8 @@ Copy the `custom_components/comfort_advisor` folder into your Home Assistant `co
 
 [![Import door alert blueprint.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbardlaabs%2Fha-comfort-advisor%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcomfort_advisor%2Fopen_while_system_on.yaml) Door or window open while heat/AC is on
 
+[![Import arrival check blueprint.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbardlaabs%2Fha-comfort-advisor%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcomfort_advisor%2Fcheck_on_arrival.yaml) Check status when the alarm is disarmed
+
 ## Setup: choosing your entities
 
 The setup screen has an entity picker for each input. Nothing is hard coded. You can change them later under **Settings, Devices & services, Comfort Advisor, Configure, Change entities**, and the integration reloads itself.
@@ -209,10 +211,23 @@ Messages say what is on: "Heat is on and heating", "AC is on (idle)", "The therm
 
 ## Voice, notifications and door alerts (blueprints)
 
-The integration only publishes sensors. Announcing is done with two blueprints so you can use any speaker, TTS or notify service.
+The integration only publishes sensors. Announcing is done with three blueprints so you can use any speaker, TTS or notify service.
 
 - **Announce recommendation**: triggers when the confirmed recommendation changes (never for `hold`). Give it a voice action (it gets `message`, a short sentence) and/or a notification action (it gets `title` and `reason`). Optional switches: a quiet switch such as night mode that mutes voice, and voice/notification enable switches.
 - **Door or window open while heat/AC is on**: alerts after a delay (default 3 minutes) when a door or window is open and the thermostat is not off, naming what is open and what is on, and repeats until closed.
+
+- **Check status when the alarm is disarmed**: when someone arrives and disarms the alarm, waits a settle time (default 45 seconds, so sensors and the thermostat preset catch up), then tells you what the advisor wants done, using the *instant* recommendation (the confirm delay does not matter when someone has just walked in). Stays quiet when the advice is hold.
+
+### Spoken and notification text
+
+Spoken text is deliberately short: the action plus one fact, for example "Turn the AC off and open windows and doors. 8 degrees cooler outside." or "Hot day ahead. Keep the house closed. Peak 94 at 3 PM." The notification carries the full reason, for example "Outdoor air feels 19 degrees cooler than inside (57 vs 75) and the house is above your 64 to 68 range."
+
+### Tips
+
+- **Run it silent first.** Set the blueprints up without the voice and notification actions (or with the enable switches off) for a few days, compare the card to what you would have done, then turn them on. That is how it was introduced in the original house.
+- **Use the enable switches.** The announce blueprint accepts switches for voice and notifications and a quiet switch (night mode) so you can mute it without editing the automation.
+- **Notifications have no action buttons.** There is no "I did it" button, and none is needed: it only announces when the confirmed advice changes.
+- **Tune with the numbers visible.** The `reason` text includes the temperatures it used, which makes it easy to see which setting to change.
 
 ## Dashboard card
 
@@ -234,6 +249,19 @@ content: >
 
 The `color` and `action_icon` attributes can drive a Mushroom template card.
 
+## Background and design decisions
+
+This started in October 2026 as Home Assistant template sensors in my own configuration, before it became an integration. A few decisions and incidents shaped the rules:
+
+- **Wind-free outdoor air.** One October day it said "AC off, open up" at 82 °F outside (86 feels like) with a 77 °F setpoint. Two causes: the setpoint was converted to feels-like using humid indoor air, which inflated the top of the range, and the outdoor feels-like included wind, which cools a person outside but not the inside of a house. Ventilation decisions now use the outdoor air without wind, and with the AC enabled the outdoor air must be inside the comfort range before it recommends ventilating instead of cooling.
+- **Hot day ahead.** On another morning it recommended the AC because it was already warmer outside than the range, even though the day was about to get much hotter. I wanted the AC to wait and wanted to be told the plan, so it now says "hot day ahead, keep the house closed" and lets the AC wait until the house drifts past the range by the forecast slack.
+- **Forecast as changes from now.** My forecast source runs cooler than my own weather station, so absolute forecast values were misleading.
+- **Indoor feels like is computed, not humidex.** Humidex sensors overstate in dry air.
+- **"Enabled" means the thermostat is not off**, not that it is actively running.
+- **No solar or time-of-day logic, no savings tracking, no cross-ventilation window advice.** Electricity here is bought and sold at the same rate with no time-of-use billing, and savings tracking was built and then removed because it was not needed.
+- **Instant advice on arrival.** The confirm delay is for riding out normal door and window use; it does not matter when someone has just arrived.
+- **Winter.** In heat mode the thermostat has no cooling setpoint, so "above range" only means above the heating setpoint plus a band. See [the winter rule](#winter-the-cooling-point-and-the-trend-check).
+
 ## Testing
 
 ```bash
@@ -241,7 +269,7 @@ pip install pytest pytest-homeassistant-custom-component
 python -m pytest tests
 ```
 
-- `tests/test_engine.py` is the scenario table: 39 situations (hot afternoon with the AC running, night flush, rain, gusts, hot day ahead, winter cases and so on) with the expected advice.
+- `tests/test_engine.py` is the scenario table (originally 34 hand-reviewed scenarios from the template version, now 39): 39 situations (hot afternoon with the AC running, night flush, rain, gusts, hot day ahead, winter cases and so on) with the expected advice.
 - `tests/test_integration.py` runs the real coordinator inside a Home Assistant test instance with minimal setups, missing and unavailable entities, thermostat-only and weather-only setups, and a Celsius system.
 - `tests/test_blueprint_templates.py` renders the blueprint templates with Home Assistant's template engine.
 
